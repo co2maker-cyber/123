@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아두이노 리모컨</title>
+<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+<style>
+body{font-family:sans-serif;margin:0;padding:16px;background:#f4f4f6;color:#222;text-align:center}
+.wrap{max-width:420px;margin:0 auto}
+h1{font-size:22px;margin:6px 0 12px}
+button{display:block;width:100%;margin:10px 0;padding:18px;font-size:19px;
+border:2px solid #ccc;border-radius:14px;background:#fff;color:#222}
+button.on{background:#27ae60;color:#fff;border-color:#27ae60}
+#next{background:#2b7de9;color:#fff;border-color:#2b7de9;font-size:21px}
+#off{color:#c0392b;border-color:#c0392b}
+.sec{text-align:left;font-size:14px;color:#666;margin:16px 4px 0}
+.panel{background:#1e1e24;color:#eee;border-radius:14px;padding:14px;margin:12px 0;text-align:left}
+#net{font-size:13px;color:#aaa;margin-bottom:6px}
+#mode{font-size:17px;margin-bottom:10px}
+.row{display:flex;align-items:center;margin:6px 0;font-size:16px}
+.dot{width:20px;height:20px;border-radius:50%;background:#444;margin-right:10px}
+.dot.on{background:#ffd23f;box-shadow:0 0 8px #ffd23f}
+#log{font-family:monospace;font-size:13px;color:#9fd39f;border-top:1px solid #333;margin-top:10px;padding-top:8px;min-height:40px}
+</style></head><body><div class="wrap">
+<h1>아두이노 리모컨</h1>
+
+<div class="panel">
+  <div id="net">서버 연결 중...</div>
+  <div id="mode">아두이노 상태 기다리는 중...</div>
+  <div class="row"><span id="s7" class="dot"></span><span id="t7">D7 LED</span></div>
+  <div class="row"><span id="s8" class="dot"></span><span id="t8">D8 LED</span></div>
+  <div class="row"><span id="s9" class="dot"></span><span id="t9">D9 부저</span></div>
+  <div id="log"></div>
+</div>
+
+<button id="next" onclick="cmd('next')">다음 ▶ (스위치와 같음)</button>
+
+<div class="sec">포트 따로 켜기/끄기</div>
+<button id="p7" onclick="cmd('t7')">D7 LED 켜기</button>
+<button id="p8" onclick="cmd('t8')">D8 LED 깜빡임</button>
+<button id="p9" onclick="cmd('t9')">D9 부저 도레미</button>
+<button id="off" onclick="cmd('off')">모두 끄기</button>
+</div>
+<script>
+// ===== 여기만 바꾸세요 =====
+const REMOTE_ID = "abcd1234";   // 아두이노 코드의 REMOTE_ID와 똑같이
+// ==========================
+// 주소 뒤에 ?id=내ID 를 붙여 열면 그 ID로 접속합니다. 예) .../?id=abcd1234
+const ID = new URLSearchParams(location.search).get('id') || REMOTE_ID;
+const BROKER   = "wss://broker.hivemq.com:8884/mqtt";   // 무료 공개 서버 (가입 필요 없음)
+const T_CMD    = "r4remote/" + ID + "/cmd";
+const T_STATUS = "r4remote/" + ID + "/status";
+const T_ONLINE = "r4remote/" + ID + "/online";
+
+const $=id=>document.getElementById(id);
+const modeNames=["대기 (모두 꺼짐)","모드 1","모드 2","모드 3"];
+const onText={7:'D7 LED 켜짐',8:'D8 LED 깜빡임',9:'D9 부저 도레미'};
+const offText={7:'D7 LED 꺼짐',8:'D8 LED 꺼짐',9:'D9 부저 꺼짐'};
+let prev=null;
+let serverOk=false, boardOnline=null;
+
+function log(t){
+  const r=document.createElement('div');
+  r.textContent=new Date().toLocaleTimeString('ko-KR',{hour12:false})+'  '+t;
+  $('log').prepend(r);
+  while($('log').children.length>6) $('log').lastChild.remove();
+}
+function showNet(){
+  let t=(serverOk?'서버 연결됨':'서버에 연결 중...')+' · ID '+ID;
+  if(serverOk&&boardOnline===true) t+=' · 아두이노 온라인';
+  if(serverOk&&boardOnline===false) t+=' · 아두이노 꺼짐 (전원·와이파이 확인)';
+  $('net').textContent=t;
+}
+function show(d){
+  $('mode').textContent='스위치 모드: '+(modeNames[d.mode]||d.mode);
+  for(const p of [7,8,9]){
+    const on=d['d'+p]==1;
+    $('s'+p).className='dot'+(on?' on':'');
+    $('t'+p).textContent=on?onText[p]:offText[p];
+    $('p'+p).className=on?'on':'';
+    if(prev && prev['d'+p]!=d['d'+p]) log(on?onText[p]:offText[p]);
+  }
+  prev=d;
+}
+
+const client=mqtt.connect(BROKER,{reconnectPeriod:3000});
+client.on('connect',()=>{
+  serverOk=true; showNet();
+  client.subscribe([T_STATUS,T_ONLINE]);       // 아두이노 상태와 접속 여부 받기
+});
+client.on('close',()=>{serverOk=false; showNet();});
+client.on('error',()=>{$('net').textContent='서버 연결 실패: 학교 와이파이라면 휴대폰 데이터로 열어 보세요';});
+client.on('message',(topic,payload)=>{
+  const text=payload.toString();
+  if(topic===T_STATUS){ try{ show(JSON.parse(text)); }catch(e){} }
+  if(topic===T_ONLINE){ boardOnline=(text==='1'); showNet(); }
+});
+
+// 버튼 -> 아두이노로 명령 보내기
+function cmd(c){
+  if(!client.connected){ log('서버에 연결되지 않아 보내지 못함'); return; }
+  client.publish(T_CMD,c);
+}
+</script></body></html>
