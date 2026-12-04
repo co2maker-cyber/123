@@ -1,0 +1,15 @@
+{
+  "name": "moim-cafe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "카페(커뮤니티) 서비스 - 카페 개설, 게시판, 글/댓글, 좋아요, 멤버 관리",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "seed": "node --no-warnings seed.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
