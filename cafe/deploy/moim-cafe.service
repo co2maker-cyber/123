@@ -1,0 +1,26 @@
+[Unit]
+Description=모임카페
+After=network.target
+
+[Service]
+User=moimcafe
+Group=moimcafe
+WorkingDirectory=/opt/moim-cafe
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOST=127.0.0.1
+Environment=DATA_DIR=/var/lib/moim-cafe
+Environment=COOKIE_SECURE=1
+ExecStart=/usr/bin/node --no-warnings /opt/moim-cafe/server.js
+Restart=always
+RestartSec=3
+
+# 보안 강화: 데이터 폴더 말고는 쓰기 금지
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/moim-cafe
+
+[Install]
+WantedBy=multi-user.target

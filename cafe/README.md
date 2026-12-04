@@ -18,6 +18,10 @@ npm start      # http://localhost:3000
 데이터는 `cafe/data/cafe.db`에 저장됩니다. 폴더를 지우면 초기화됩니다.
 포트와 저장 위치는 `PORT`, `DATA_DIR` 환경변수로 바꿀 수 있습니다.
 
+## 서버에 올리기
+
+VM(우분투)에 HTTPS로 배포하는 방법은 [deploy/DEPLOY.md](deploy/DEPLOY.md)를 보세요. 스크립트 한 번으로 설치됩니다.
+
 ## 기능
 
 | 구분 | 기능 |
@@ -45,6 +49,7 @@ cafe/
 ├── db.js           # SQLite 스키마, 비밀번호 해시, 세션
 ├── views.js        # HTML 템플릿 (자동 이스케이프)
 ├── seed.js         # 샘플 데이터
+├── deploy/         # VM 배포 스크립트, systemd 서비스, 백업
 └── public/style.css
 ```
 

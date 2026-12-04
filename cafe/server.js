@@ -5,6 +5,8 @@ const { html, raw, layout, pager, cafeFrame, postTable, fmtDate, fmtDateTime, RO
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || '0.0.0.0';           // 리버스 프록시(Caddy) 뒤에서는 127.0.0.1
+const SECURE = process.env.COOKIE_SECURE === '1' ? '; Secure' : ''; // HTTPS로 운영할 때 1
 const PAGE_SIZE = 15;
 const CATEGORIES = ['취미', '게임', '여행', '음식', '스포츠', '공부', 'IT', '지역', '육아', '반려동물', '기타'];
 
@@ -27,7 +29,7 @@ app.use((req, res, next) => {
 });
 function setSession(res, userId) {
   const { token, maxAge } = createSession(userId);
-  res.setHeader('Set-Cookie', `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`);
+  res.setHeader('Set-Cookie', `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${SECURE}`);
 }
 
 // 다른 사이트에서 보낸 POST 차단 (CSRF 방어)
@@ -193,7 +195,7 @@ app.post('/login', (req, res) => {
 });
 app.post('/logout', (req, res) => {
   if (req.token) deleteSession(req.token);
-  res.setHeader('Set-Cookie', 'sid=; Path=/; Max-Age=0');
+  res.setHeader('Set-Cookie', `sid=; Path=/; Max-Age=0${SECURE}`);
   res.redirect('/');
 });
 
@@ -553,6 +555,6 @@ app.use((err, req, res, _next) => {
 });
 
 if (require.main === module) {
-  app.listen(PORT, () => console.log(`모임카페 실행 중: http://localhost:${PORT}`));
+  app.listen(PORT, HOST, () => console.log(`모임카페 실행 중: http://${HOST}:${PORT}`));
 }
 module.exports = app;
